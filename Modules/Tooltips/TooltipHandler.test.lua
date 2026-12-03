@@ -417,6 +417,90 @@ describe("TooltipHandler", function()
             assert.spy(GameTooltip.AddDoubleLine).was.not_called()
         end)
 
+        describe("status of the one-time quest an item starts", function()
+            local QuestieLink
+            local QuestiePlayer
+            local originalShowQuests
+            local originalGetOneTime
+            local originalGetQuest
+            local quest = {Id = 7490, requiredRaces = 0, requiredClasses = 0}
+
+            local function _HoverHeadOfOnyxia()
+                _G.GameTooltip = {
+                    GetItem = function() return "Head of Onyxia", "|cffa335ee|Hitem:18422::::::::60:::::::::|h[Head of Onyxia]|h|r" end,
+                    GetName = function() return "GameTooltip" end,
+                    NumLines = function() return 0 end,
+                    AddLine = spy.new(function() end),
+                }
+                QuestieTooltips.lastGametooltipCount = nil -- a fresh hover, not a redraw of the same tooltip
+                _QuestieTooltips.AddItemDataToTooltip(GameTooltip)
+            end
+
+            before_each(function()
+                QuestieTooltips.GetTooltip = spy.new(function() return nil end)
+                originalShowQuests = Questie.db.profile.showQuestsInNpcTooltip
+                Questie.db.profile.showQuestsInNpcTooltip = true
+                originalGetOneTime = QuestieDB.GetOneTimeQuestStartedByItem
+                originalGetQuest = QuestieDB.GetQuest
+                QuestieDB.GetOneTimeQuestStartedByItem = spy.new(function() return 7490 end)
+                QuestieDB.GetQuest = function() return quest end
+                QuestieLink = QuestieLoader:ImportModule("QuestieLink")
+                QuestieLink.AddQuestStatus = spy.new(function() end)
+                QuestiePlayer = QuestieLoader:ImportModule("QuestiePlayer")
+                QuestiePlayer.HasRequiredRace = function() return true end
+                QuestiePlayer.HasRequiredClass = function() return true end
+            end)
+
+            after_each(function()
+                Questie.db.profile.showQuestsInNpcTooltip = originalShowQuests
+                QuestieDB.GetOneTimeQuestStartedByItem = originalGetOneTime
+                QuestieDB.GetQuest = originalGetQuest
+            end)
+
+            it("adds the quest status the quest link tooltip shows", function()
+                _HoverHeadOfOnyxia()
+
+                assert.spy(QuestieDB.GetOneTimeQuestStartedByItem).was.called_with(18422)
+                assert.spy(QuestieLink.AddQuestStatus).was.called_with(GameTooltip, quest)
+            end)
+
+            it("adds the status in raids, where GetTooltip returns nothing", function()
+                QuestiePlayer.numberOfGroupMembers = 40
+
+                _HoverHeadOfOnyxia()
+
+                assert.spy(QuestieLink.AddQuestStatus).was.called_with(GameTooltip, quest)
+            end)
+
+            it("adds nothing while quests are hidden in tooltips", function()
+                Questie.db.profile.showQuestsInNpcTooltip = false
+
+                _HoverHeadOfOnyxia()
+
+                assert.spy(QuestieDB.GetOneTimeQuestStartedByItem).was.not_called()
+                assert.spy(QuestieLink.AddQuestStatus).was.not_called()
+            end)
+
+            it("adds nothing for items that start no one-time quest", function()
+                QuestieDB.GetOneTimeQuestStartedByItem = spy.new(function() return nil end)
+
+                _HoverHeadOfOnyxia()
+
+                assert.spy(QuestieLink.AddQuestStatus).was.not_called()
+            end)
+
+            it("adds nothing for quests of another race or class", function()
+                QuestiePlayer.HasRequiredRace = function() return false end
+                _HoverHeadOfOnyxia()
+                assert.spy(QuestieLink.AddQuestStatus).was.not_called()
+
+                QuestiePlayer.HasRequiredRace = function() return true end
+                QuestiePlayer.HasRequiredClass = function() return false end
+                _HoverHeadOfOnyxia()
+                assert.spy(QuestieLink.AddQuestStatus).was.not_called()
+            end)
+        end)
+
         it("leaves the tooltip alone when Forever hides the item link", function()
             local originalIsSecret = _G.issecretvalue
             _G.issecretvalue = function(value) return value == "Secret link" end

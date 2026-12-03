@@ -475,6 +475,21 @@ function QuestieDB.IsMonthlyQuest(questId)
     return flags and (flags % QUEST_FLAGS_MONTHLY_X2) >= QUEST_FLAGS_MONTHLY
 end
 
+---Returns the quest an item starts, if that quest can be done only once. Not cached, as the database is the cache.
+---@param itemId ItemId
+---@return QuestId?
+function QuestieDB.GetOneTimeQuestStartedByItem(itemId)
+    local questId = QuestieDB.QueryItemSingle(itemId, "startQuest")
+    if (not questId) or questId == 0 then
+        return nil
+    end
+    -- Repeatable quests carry the specialFlags bit, dailies, weeklies and monthlies their questFlags.
+    if QuestieDB.IsRepeatable(questId) or QuestieDB.IsDailyQuest(questId) or QuestieDB.IsWeeklyQuest(questId) or QuestieDB.IsMonthlyQuest(questId) then
+        return nil
+    end
+    return questId
+end
+
 ---@param questId number
 ---@return boolean
 function QuestieDB.IsCelestialQuest(questId)

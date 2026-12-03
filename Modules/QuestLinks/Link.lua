@@ -28,7 +28,7 @@ local QuestieReputation = QuestieLoader:ImportModule("QuestieReputation")
 local HandleSetHyperlink = QuestieLoader:ImportModule("HandleSetHyperlink")
 
 -- Forward declaration
-local _AddQuestTitle, _AddQuestStatus, _AddQuestDescription, _AddQuestRequirements, _AddDungeonInfo, _GetQuestStarter, _GetQuestFinisher, _AddPlayerQuestProgress
+local _AddQuestTitle, _AddQuestDescription, _AddQuestRequirements, _AddDungeonInfo, _GetQuestStarter, _GetQuestFinisher, _AddPlayerQuestProgress
 local _AddTooltipLine, _AddColoredTooltipLine, _GetObjectiveText
 local _InstallSetHyperlinkOverride, _InstallChatFrameHoverHooks, _InstallHyperlinkClickHook
 
@@ -115,7 +115,7 @@ function QuestieLink:CreateQuestTooltip(link, tooltip)
 
         if quest then
             _AddQuestTitle(tooltip, quest)
-            _AddQuestStatus(tooltip, quest)
+            QuestieLink.AddQuestStatus(tooltip, quest)
 
             _AddTooltipLine(tooltip, " ")
 
@@ -169,9 +169,10 @@ _AddQuestTitle = function(tooltip, quest)
     end
 end
 
+---Adds whether the player is on, has completed or can take the quest. Item tooltips use it too.
 ---@param tooltip Frame
 ---@param quest Quest
-_AddQuestStatus = function(tooltip, quest)
+function QuestieLink.AddQuestStatus(tooltip, quest)
     local DoableStates = QuestieDB.DoableStates
     local eligibilityText, _, returnReason = QuestieDB.IsDoableVerbose(quest.Id, false, true, true)
     if ActiveQuests.Get(quest.Id) then

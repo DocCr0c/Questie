@@ -718,6 +718,44 @@ describe("QuestieLink", function()
         end)
     end)
 
+    describe("AddQuestStatus", function()
+        local quest = {Id = 7490, specialFlags = 0}
+
+        before_each(function()
+            QuestieDB.IsDoableVerbose = function() return "Available", nil, "AVAILABLE" end
+        end)
+
+        it("should show that the player is on the quest", function()
+            ActiveQuests.Add(7490)
+
+            QuestieLink.AddQuestStatus(ItemRefTooltip, quest)
+
+            assert.are_same({"You are on this quest"}, tooltipLines)
+        end)
+
+        it("should show that the player has completed the quest", function()
+            Questie.db.char.complete[7490] = true
+
+            QuestieLink.AddQuestStatus(ItemRefTooltip, quest)
+
+            assert.are_same({"You have completed this quest"}, tooltipLines)
+        end)
+
+        it("should show why the player cannot take the quest", function()
+            QuestieDB.IsDoableVerbose = function() return "Unavailable: Level too low", nil, "LEVEL_TOO_LOW" end
+
+            QuestieLink.AddQuestStatus(ItemRefTooltip, quest)
+
+            assert.are_same({"Unavailable: Level too low"}, tooltipLines)
+        end)
+
+        it("should show that the player has not done the quest", function()
+            QuestieLink.AddQuestStatus(ItemRefTooltip, quest)
+
+            assert.are_same({"You have not done this quest"}, tooltipLines)
+        end)
+    end)
+
     describe("hover tooltip via CreateQuestTooltip", function()
         it("should show quest title, status, description, and starter info", function()
             QuestieDB.GetQuest = function(questId)

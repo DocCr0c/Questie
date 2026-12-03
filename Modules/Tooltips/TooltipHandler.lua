@@ -8,6 +8,10 @@ local l10n = QuestieLoader:ImportModule("l10n")
 local QuestieDB = QuestieLoader:ImportModule("QuestieDB")
 ---@type DistanceUtils
 local DistanceUtils = QuestieLoader:ImportModule("DistanceUtils")
+---@type QuestiePlayer
+local QuestiePlayer = QuestieLoader:ImportModule("QuestiePlayer")
+---@type QuestieLink
+local QuestieLink = QuestieLoader:ImportModule("QuestieLink")
 
 local lastGuid
 
@@ -63,6 +67,19 @@ function _QuestieTooltips:AddUnitDataToTooltip()
     QuestieTooltips.lastGametooltipType = "monster";
 end
 
+---Adds the status of the one-time quest an item starts, as quest link tooltips show it. Quests of another race
+---or class get no line. It stays outside GetTooltip, which returns nothing in raids.
+---@param tooltip GameTooltip
+---@param itemId ItemId
+---@return nil
+local function _AddStartedQuestStatus(tooltip, itemId)
+    local questId = QuestieDB.GetOneTimeQuestStartedByItem(itemId)
+    local quest = questId and QuestieDB.GetQuest(questId)
+    if quest and QuestiePlayer.HasRequiredRace(quest.requiredRaces) and QuestiePlayer.HasRequiredClass(quest.requiredClasses) then
+        QuestieLink.AddQuestStatus(tooltip, quest)
+    end
+end
+
 local checkedQuestStartItems = {} -- cache item IDs that were already checked if they start a quest
 local lastItemId = 0;
 function _QuestieTooltips:AddItemDataToTooltip()
@@ -108,6 +125,10 @@ function _QuestieTooltips:AddItemDataToTooltip()
             for _, v in pairs (tooltipData) do
                 self:AddLine(v)
             end
+        end
+        local itemIdAsNumber = tonumber(itemId)
+        if Questie.db.profile.showQuestsInNpcTooltip and itemIdAsNumber then
+            _AddStartedQuestStatus(self, itemIdAsNumber)
         end
         QuestieTooltips.lastGametooltipCount = _QuestieTooltips:CountTooltip()
     end

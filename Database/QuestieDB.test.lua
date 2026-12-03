@@ -302,6 +302,45 @@ describe("QuestieDB", function()
         end)
     end)
 
+    describe("GetOneTimeQuestStartedByItem", function()
+        local function _MockQuestFlags(specialFlags, questFlags)
+            QuestieDB.QueryQuestSingle = function(_, key)
+                if key == "specialFlags" then return specialFlags end
+                if key == "questFlags" then return questFlags end
+            end
+        end
+
+        it("should return the quest a one-time quest item starts", function()
+            QuestieDB.QueryItemSingle = spy.new(function() return 7490 end)
+            _MockQuestFlags(0, 0)
+
+            assert.are_same(7490, QuestieDB.GetOneTimeQuestStartedByItem(18422))
+            assert.spy(QuestieDB.QueryItemSingle).was.called_with(18422, "startQuest")
+        end)
+
+        it("should return nil for items that start no quest", function()
+            _MockQuestFlags(0, 0)
+            QuestieDB.QueryItemSingle = function() return nil end
+            assert.is_nil(QuestieDB.GetOneTimeQuestStartedByItem(1))
+
+            QuestieDB.QueryItemSingle = function() return 0 end
+            assert.is_nil(QuestieDB.GetOneTimeQuestStartedByItem(1))
+        end)
+
+        it("should return nil for repeatable, daily, weekly and monthly quests", function()
+            QuestieDB.QueryItemSingle = function() return 100 end
+
+            _MockQuestFlags(1, 0)
+            assert.is_nil(QuestieDB.GetOneTimeQuestStartedByItem(1))
+            _MockQuestFlags(0, 4096)
+            assert.is_nil(QuestieDB.GetOneTimeQuestStartedByItem(1))
+            _MockQuestFlags(0, 32768)
+            assert.is_nil(QuestieDB.GetOneTimeQuestStartedByItem(1))
+            _MockQuestFlags(0, 65536)
+            assert.is_nil(QuestieDB.GetOneTimeQuestStartedByItem(1))
+        end)
+    end)
+
     describe("IsTrivial", function()
         it("should return false for nil quest level", function()
             assert.is_false(QuestieDB.IsTrivial(nil))
